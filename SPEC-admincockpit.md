@@ -240,6 +240,13 @@ One card per installed plugin, below the health signals:
   - Course lifecycle: the plugin's own events (`process_triggered`/`process_proceeded`/`process_rollback`, component `tool_lifecycle`) read through core's log reader API (`\core\log\manager`), not by querying `logstore_standard_log` directly - a site without an SQL-capable log store gets a note instead of a table. The plugin has no single own log table (`tool_lifecycle_action_log` holds only teacher interactions).
   - User lifecycle: `tool_userautodelete_actionlog` (time, action, workflow, affected users) → full view `admin/tool/userautodelete/log.php`.
 
+### On/off switch
+One checkbox per plugin in the plugin settings ("Lifecycle integration" heading), default on:
+`local_admincockpit/courselifecycle_enabled` and `local_admincockpit/userlifecycle_enabled`.
+Off hides that plugin's signals **and** its panel card. The checkbox stays visible while the
+plugin is missing (with a "not installed, no effect" note), so the choice is already in place
+when it gets installed. An unset value counts as on, so upgraded sites behave like new ones.
+
 ### Access
 Both plugins guard all their pages with `require_admin()`; the panel and the signals are
 therefore shown only to site administrators (`is_siteadmin()`), not to everyone holding

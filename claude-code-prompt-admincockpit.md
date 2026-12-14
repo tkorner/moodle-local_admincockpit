@@ -891,11 +891,15 @@ Done 2026-12-14 before writing SPEC section 12: both plugins cloned to
 SPEC section 12. Environment note: the first `admin/cli/upgrade.php` run aborted with
 `cannotdowngrade` for `lifecycletrigger_delayedcourses` (2026012004 → 2026012004) and
 left `upgraderunning` set; all subplugins were registered nevertheless, a second run
-after clearing the lock and the file caches reported "no upgrade needed".
+after clearing the lock and the file caches reported "no upgrade needed". Cause: a race,
+not a plugin bug - the erseco image's entrypoint runs its own upgrade on container start,
+and the manual run started in parallel; between the "not installed yet" check and
+`upgrade_plugin_savepoint()` (lib/upgradelib.php) the other run had stored the version.
+After recreating the container, wait for the entrypoint's upgrade before running one.
 
 ---
 
-## Step 24 – Course lifecycle: health signals
+## Step 24 – Course lifecycle: health signals ✅ done
 
 ```
 Two signals through classes/hook/local_listener.php, registered only if
@@ -908,6 +912,25 @@ queries so a schema change disables the tile instead of breaking the page.
 Cache like the other signals. Signal catalog entries, lang en + de,
 PHPUnit (skip with markTestSkipped if tool_lifecycle is not installed).
 ```
+
+Implemented in a separate listener (classes/hook/lifecycle_listener.php, own
+db/hooks.php callback, priority -10 so the tiles come after the built-in ones)
+rather than in local_listener: those only depend on core. A dml_exception is
+caught inside classes/metrics/course_lifecycle.php and shown as an
+"unavailable" tile, because dashboard_page.php wraps the whole hook dispatch in
+one try/catch - an exception would hide every other signal too. "Installed"
+means present on disk and versiondb set (core_plugin_manager). PHPUnit 73/73
+in the container with tool_lifecycle installed (new tests not skipped);
+smoke-tested on the instance as admin. No phpcs in the container - CI checks.
+
+Added after review (2026-12-14): an on/off switch per lifecycle plugin
+(local_admincockpit/courselifecycle_enabled, default on, unset counts as on;
+the user lifecycle one follows in step 25), visible even while the plugin is
+missing, with a "not installed, no effect" note. CI: every job installs both
+lifecycle plugins via moodle-plugin-ci add-plugin except one (PHP 8.4 /
+5.2 / MariaDB, matrix flag nolifecycle), which covers the "not installed"
+path - its test is skipped locally. PHPUnit 74/75 locally (1 skip as
+expected).
 
 ---
 

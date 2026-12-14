@@ -195,6 +195,25 @@ if ($hassiteconfig) {
             '',
             PARAM_RAW
         ));
+
+        // Lifecycle integration (SPEC section 12). The switch stays visible while the plugin is
+        // missing, so the choice is already in place when it gets installed later.
+        $settings->add(new admin_setting_heading(
+            'local_admincockpit/lifecycle_heading',
+            get_string('lifecycle_heading', 'local_admincockpit'),
+            ''
+        ));
+
+        $desc = get_string('courselifecycle_enabled_desc', 'local_admincockpit');
+        if (!\local_admincockpit\metrics\course_lifecycle::is_installed()) {
+            $desc .= ' ' . get_string('lifecycle_notinstalled', 'local_admincockpit');
+        }
+        $settings->add(new admin_setting_configcheckbox(
+            'local_admincockpit/courselifecycle_enabled',
+            get_string('courselifecycle_enabled', 'local_admincockpit'),
+            $desc,
+            1
+        ));
     }
 
     $ADMIN->add('localplugins', $settings);

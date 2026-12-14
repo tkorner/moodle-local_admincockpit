@@ -35,4 +35,9 @@ $callbacks = [
         'callback' => [\local_admincockpit\hook\local_listener::class, 'add_builtin_signals'],
         'priority' => 0,
     ],
+    [
+        'hook' => \local_admincockpit\hook\health_signals::class,
+        'callback' => [\local_admincockpit\hook\lifecycle_listener::class, 'add_lifecycle_signals'],
+        'priority' => -10,
+    ],
 ];

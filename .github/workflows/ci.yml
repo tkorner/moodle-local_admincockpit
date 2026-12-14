@@ -48,6 +48,12 @@ jobs:
           - moodle-branch: 'MOODLE_503_STABLE'
             mariadb: '11.4'
             postgres: '17'
+          # One job without the optional lifecycle plugins (SPEC section 12), so the "not
+          # installed" path stays tested; every other job installs them.
+          - php: '8.4'
+            moodle-branch: 'MOODLE_502_STABLE'
+            db: 'mariadb'
+            nolifecycle: true
 
     steps:
       - name: Check out repository code
@@ -72,6 +78,12 @@ jobs:
           echo $(cd ci/vendor/bin; pwd) >> $GITHUB_PATH
           sudo locale-gen en_AU.UTF-8
           echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
+
+      - name: Add optional lifecycle plugins
+        if: ${{ !matrix.nolifecycle }}
+        run: |
+          moodle-plugin-ci add-plugin --branch ${{ matrix.moodle-branch }} learnweb/moodle-tool_lifecycle
+          moodle-plugin-ci add-plugin --branch master ngandrass/moodle-tool_userautodelete
 
       - name: Install moodle-plugin-ci
         run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
