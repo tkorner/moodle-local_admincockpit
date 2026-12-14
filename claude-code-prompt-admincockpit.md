@@ -958,7 +958,7 @@ runs in the CI job without them); smoke-tested on the instance as admin.
 
 ---
 
-## Step 26 – Lifecycle panel: status, links, log overview
+## Step 26 – Lifecycle panel: status, links, log overview ✅ done
 
 ```
 Dashboard card per installed plugin (SPEC section 12): status line, links,
@@ -968,6 +968,19 @@ tool_userautodelete_actionlog. Site admins only. Template + renderer,
 lang en + de, PHPUnit for the data providers, Behat: panel absent when the
 plugins are missing / for a non-admin viewer.
 ```
+
+Data in course_lifecycle::overview() / user_lifecycle::overview() (raw
+values only, cached like the rest), presentation in
+classes/output/lifecycle_panel.php: display strings are resolved at render
+time because the cache is shared across users and languages. Course events
+via get_log_manager()->get_readers('\core\log\sql_reader'); the event name
+via the event class's static get_name(). User log action labels resolved like
+tool_userautodelete's own log_table::col_action(), but through
+string_exists() instead of its classes. "Show all" for the course lifecycle
+goes to core's site logs (decided 2026-12-14, no own drill-down page). Behat
+uses core's "the :plugin plugin is installed" step, which skips the scenario
+in the CI job without the plugins. PHPUnit 81/82 locally (1 expected skip);
+panel rendered on the instance with temporary log rows, removed afterwards.
 
 ---
 

@@ -73,6 +73,7 @@ class dashboard_page implements \core\output\renderable, \core\output\templatabl
         $grouping = $this->grouping_label();
         $navgroups = $this->export_nav_groups();
         $cansiteconfig = has_capability('moodle/site:config', \core\context\system::instance());
+        $lifecycle = lifecycle_panel::export();
 
         return [
             'introtext' => get_string('dashboardintro', 'local_admincockpit', $grouping),
@@ -91,6 +92,8 @@ class dashboard_page implements \core\output\renderable, \core\output\templatabl
             'loginasformhtml' => $this->loginasformhtml,
             'hasloginasform' => $this->loginasformhtml !== '',
             'healthsignals' => $this->export_health_signals($output),
+            'lifecycle' => $lifecycle,
+            'haslifecycle' => !empty($lifecycle),
             'navgroups' => $navgroups,
             'nonavitemsconfigured' => empty($navgroups),
         ];

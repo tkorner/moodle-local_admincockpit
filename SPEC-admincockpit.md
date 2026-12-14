@@ -237,7 +237,7 @@ One card per installed plugin, below the health signals:
 - **Status line:** course lifecycle - active workflows, courses in active processes; user lifecycle - enabled yes/no, active workflows, users in active processes (`tool_userautodelete_process.state = 0`).
 - **Links:** course lifecycle - active workflows, active processes, delayed courses, errors, course deletions, settings; user lifecycle - workflows, log, settings.
 - **Log overview (last 10 entries, link to the full view):**
-  - Course lifecycle: the plugin's own events (`process_triggered`/`process_proceeded`/`process_rollback`, component `tool_lifecycle`) read through core's log reader API (`\core\log\manager`), not by querying `logstore_standard_log` directly - a site without an SQL-capable log store gets a note instead of a table. The plugin has no single own log table (`tool_lifecycle_action_log` holds only teacher interactions).
+  - Course lifecycle: the plugin's own events (`process_triggered`/`process_proceeded`/`process_rollback`, component `tool_lifecycle`) read through core's log reader API (`\core\log\manager`), not by querying `logstore_standard_log` directly - a site without an SQL-capable log store gets a note instead of a table. The plugin has no single own log table (`tool_lifecycle_action_log` holds only teacher interactions). Full view: core's site logs (`report/log/index.php`, decided 2026-12-14 - no own drill-down page, accepting that the site logs cannot be filtered by component).
   - User lifecycle: `tool_userautodelete_actionlog` (time, action, workflow, affected users) → full view `admin/tool/userautodelete/log.php`.
 
 ### On/off switch

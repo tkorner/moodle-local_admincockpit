@@ -78,4 +78,87 @@ class course_lifecycle extends lifecycle_plugin {
             return (object) ['count' => $DB->count_records('lifecyclestep_adminapprove', ['status' => 0])];
         }, (object) ['count' => null]);
     }
+
+    /**
+     * Status numbers and the latest process events for the dashboard's lifecycle panel.
+     *
+     * The events are tool_lifecycle's own (process_triggered/proceeded/rollback), read through
+     * core's log reader API rather than from logstore_standard_log directly, so any SQL-capable
+     * log store works. tool_lifecycle_action_log is not used: it only holds teacher interactions.
+     * Only raw values are returned (event class names, ids) - display strings are resolved at
+     * render time, since the cached result is shared across users and languages.
+     *
+     * @param int $limit number of events
+     * @return \stdClass with activeworkflows, activeprocesses, events (array of stdClass:
+     *         timecreated, eventname, courseid, coursename - empty if the course is gone,
+     *         workflowid, workflowtitle - empty if unknown), nologreader (bool), unavailable
+     *         (bool) and computedat
+     */
+    public static function overview(int $limit = 10): \stdClass {
+        return self::from_cache('courselifecycle_overview_' . $limit, fn() => self::compute_overview($limit), (object) [
+            'activeworkflows' => 0,
+            'activeprocesses' => 0,
+            'events' => [],
+            'nologreader' => false,
+            'unavailable' => true,
+        ]);
+    }
+
+    /**
+     * Computes overview().
+     *
+     * @param int $limit
+     * @return \stdClass
+     */
+    private static function compute_overview(int $limit): \stdClass {
+        global $DB;
+
+        $result = (object) [
+            // Same definition as tool_lifecycle's workflow_manager::get_active_workflows().
+            'activeworkflows' => $DB->count_records_select('tool_lifecycle_workflow', 'timeactive IS NOT NULL'),
+            'activeprocesses' => $DB->count_records('tool_lifecycle_process'),
+            'events' => [],
+            'nologreader' => false,
+            'unavailable' => false,
+        ];
+
+        $readers = get_log_manager()->get_readers('\core\log\sql_reader');
+        if (empty($readers)) {
+            $result->nologreader = true;
+            return $result;
+        }
+
+        $events = reset($readers)->get_events_select(
+            'component = :component',
+            ['component' => 'tool_lifecycle'],
+            'timecreated DESC, id DESC',
+            0,
+            $limit
+        );
+
+        $courseids = [];
+        $workflowids = [];
+        foreach ($events as $event) {
+            $courseids[] = (int) $event->courseid;
+            $workflowids[] = (int) ($event->other['workflowid'] ?? 0);
+        }
+        $courses = $courseids ? $DB->get_records_list('course', 'id', array_unique($courseids), '', 'id, fullname') : [];
+        $workflows = $workflowids
+            ? $DB->get_records_list('tool_lifecycle_workflow', 'id', array_unique($workflowids), '', 'id, title')
+            : [];
+
+        foreach ($events as $event) {
+            $workflowid = (int) ($event->other['workflowid'] ?? 0);
+            $result->events[] = (object) [
+                'timecreated' => (int) $event->timecreated,
+                'eventname' => $event->eventname,
+                'courseid' => (int) $event->courseid,
+                'coursename' => isset($courses[$event->courseid]) ? $courses[$event->courseid]->fullname : '',
+                'workflowid' => $workflowid,
+                'workflowtitle' => isset($workflows[$workflowid]) ? $workflows[$workflowid]->title : '',
+            ];
+        }
+
+        return $result;
+    }
 }

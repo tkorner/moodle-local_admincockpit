@@ -86,4 +86,57 @@ class user_lifecycle extends lifecycle_plugin {
             'unavailable' => false,
         ];
     }
+
+    /**
+     * Users in processes and the latest log entries for the dashboard's lifecycle panel.
+     *
+     * Log entries come from the plugin's own tool_userautodelete_actionlog (the same table its
+     * log.php shows). Only raw values are returned - the action label is resolved at render
+     * time, since the cached result is shared across users and languages.
+     *
+     * @param int $limit number of log entries
+     * @return \stdClass with usersinprocess (active processes, state 0), entries (array of
+     *         stdClass: timestamp, action, affectedusers, workflowid, workflowtitle - empty if
+     *         unknown), unavailable (bool) and computedat
+     */
+    public static function overview(int $limit = 10): \stdClass {
+        return self::from_cache('userlifecycle_overview_' . $limit, fn() => self::compute_overview($limit), (object) [
+            'usersinprocess' => 0,
+            'entries' => [],
+            'unavailable' => true,
+        ]);
+    }
+
+    /**
+     * Computes overview().
+     *
+     * @param int $limit
+     * @return \stdClass
+     */
+    private static function compute_overview(int $limit): \stdClass {
+        global $DB;
+
+        $entries = $DB->get_records_sql(
+            'SELECT l.id, l.timestamp, l.action, l.affectedusers, l.workflowid, w.title AS workflowtitle
+               FROM {tool_userautodelete_actionlog} l
+          LEFT JOIN {tool_userautodelete_workflow} w ON w.id = l.workflowid
+           ORDER BY l.timestamp DESC, l.id DESC',
+            [],
+            0,
+            $limit
+        );
+
+        return (object) [
+            // State 0 is process_state::ACTIVE (classes/local/type/process_state.php).
+            'usersinprocess' => $DB->count_records('tool_userautodelete_process', ['state' => 0]),
+            'entries' => array_values(array_map(static fn(\stdClass $entry) => (object) [
+                'timestamp' => (int) $entry->timestamp,
+                'action' => (string) $entry->action,
+                'affectedusers' => (int) $entry->affectedusers,
+                'workflowid' => (int) $entry->workflowid,
+                'workflowtitle' => (string) $entry->workflowtitle,
+            ], $entries)),
+            'unavailable' => false,
+        ];
+    }
 }

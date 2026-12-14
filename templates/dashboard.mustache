@@ -18,7 +18,11 @@
     @template local_admincockpit/dashboard
 
     Main admin cockpit page: global user tiles, per-school tile groups,
-    health signal tiles, and grouped navigation links.
+    health signal tiles, the lifecycle panel, and grouped navigation links.
+
+    Lifecycle entries: what, subject and workflow arrive already escaped
+    (format_string()/s()/lang strings, see classes/output/lifecycle_panel.php)
+    and are therefore output with triple braces.
 
     Example context (json):
     {
@@ -60,6 +64,27 @@
                 "severitylabel": "OK"
             }
         ],
+        "lifecycle": [
+            {
+                "title": "Course lifecycle (tool_lifecycle)",
+                "statusline": "2 active workflows, 5 courses in active processes",
+                "links": [{"label": "Active workflows", "url": "http://example.com/admin/tool/lifecycle/activeworkflows.php"}],
+                "note": "",
+                "entries": [
+                    {
+                        "time": "14/12/26, 13:00",
+                        "what": "Process triggered",
+                        "subject": "Course A",
+                        "subjecturl": "http://example.com/course/view.php?id=2",
+                        "workflow": "Delete old courses"
+                    }
+                ],
+                "hasentries": true,
+                "fullurl": "http://example.com/report/log/index.php?id=1",
+                "fulllabel": "Show all in the site logs"
+            }
+        ],
+        "haslifecycle": true,
         "navgroups": [
             {"title": "User management", "items": [{"label": "Upload users", "url": "http://example.com/y.php"}]}
         ],
@@ -195,6 +220,59 @@
         </div>
         {{/healthsignals}}
     </div>
+
+    {{#haslifecycle}}
+    <h3>{{#str}} section_lifecycle, local_admincockpit {{/str}}</h3>
+    <div class="row">
+        {{#lifecycle}}
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><strong>{{title}}</strong></div>
+                <div class="card-body">
+                    <p class="mb-2">{{statusline}}</p>
+                    <ul class="list-inline small mb-3">
+                        {{#links}}
+                        <li class="list-inline-item"><a href="{{url}}">{{label}}</a></li>
+                        {{/links}}
+                    </ul>
+                    {{#note}}
+                    <p class="text-muted">{{note}}</p>
+                    {{/note}}
+                    {{^note}}
+                    {{#hasentries}}
+                    <table class="table table-sm small">
+                        <caption class="visually-hidden">{{#str}} lifecycle_recent, local_admincockpit {{/str}}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{#str}} lifecycle_col_time, local_admincockpit {{/str}}</th>
+                                <th scope="col">{{#str}} lifecycle_col_event, local_admincockpit {{/str}}</th>
+                                <th scope="col">{{#str}} lifecycle_col_subject, local_admincockpit {{/str}}</th>
+                                <th scope="col">{{#str}} lifecycle_col_workflow, local_admincockpit {{/str}}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#entries}}
+                            <tr>
+                                <td class="text-nowrap">{{time}}</td>
+                                <td>{{{what}}}</td>
+                                <td>{{#subjecturl}}<a href="{{subjecturl}}">{{{subject}}}</a>{{/subjecturl}}{{^subjecturl}}{{{subject}}}{{/subjecturl}}</td>
+                                <td>{{{workflow}}}</td>
+                            </tr>
+                            {{/entries}}
+                        </tbody>
+                    </table>
+                    {{/hasentries}}
+                    {{^hasentries}}
+                    <p class="text-muted">{{#str}} lifecycle_noentries, local_admincockpit {{/str}}</p>
+                    {{/hasentries}}
+                    {{/note}}
+                    <a href="{{fullurl}}">{{fulllabel}}</a>
+                </div>
+            </div>
+        </div>
+        {{/lifecycle}}
+    </div>
+    {{/haslifecycle}}
 
     <h3>{{#str}} section_navigation, local_admincockpit {{/str}}</h3>
     {{#nonavitemsconfigured}}
