@@ -32,6 +32,10 @@ Getting a clear picture of a Moodle site's health today requires navigating thro
 - 🔗 **Grouped Admin Shortcuts**: Quick access to high-frequency administrative tools (restore course, bulk user actions, course creation).
 - 🎭 **One-Click Impersonation**: Search for a user and switch into their session straight from the dashboard, using core's own `loginas_helper` authorisation rules plus a stricter guard that never allows a site administrator as the target.
 - 🧹 **Cache & Debugging Controls**: Refresh the dashboard's own cached numbers, purge all site caches, or switch developer debugging on and off (`debug` + `debugdisplay`) straight from the dashboard. The site-wide actions require `moodle/site:config` and a valid sesskey, and every debugging change is recorded in the config change log. If `config.php` fixes the debugging settings, the dashboard shows that instead of a switch.
+- ♻️ **Lifecycle Integration (optional)**: If [Course Life Cycle (`tool_lifecycle`)](https://github.com/learnweb/moodle-tool_lifecycle) or [User Autodelete (`tool_userautodelete`)](https://github.com/ngandrass/moodle-tool_userautodelete) is installed, site administrators get:
+  - **Health signals**: failed course lifecycle processes, courses awaiting an admin approval, and whether the user lifecycle is actually running (plugin or its task switched off while workflows are active, or failed task runs in the last 24 hours).
+  - **A lifecycle panel**: active workflows and processes, links to the plugins' own admin pages, and their ten latest log entries.
+  - Each integration has its own on/off switch in the plugin settings. Neither plugin is a dependency: without them, nothing changes. Managing workflows stays in the plugins themselves; the cockpit only links there.
 - 🧩 **Extensible via Hooks**: Third-party plugins can inject custom health signals into the dashboard using Moodle's native Hook API.
 - ⚡ **Zero Database Overhead**: Computes metrics dynamically at request time without maintaining custom database tables.
 
@@ -47,6 +51,7 @@ Getting a clear picture of a Moodle site's health today requires navigating thro
   - Cron monitoring: `admin/tool/task/classes/check/cronrunning.php`
   - Category tree traversal: `core_course_category` prefix-matching (`path LIKE '{path}/%'`)
   - Status formatting: `format_time()` and core `lib/templates/check/result/*.mustache` templates.
+- **Third-party Lifecycle Data**: Neither `tool_lifecycle` nor `tool_userautodelete` offers an API for these numbers, so the integration reads their tables directly (schema verified against `tool_lifecycle` 2026120700 and `tool_userautodelete` 2026120400). A database error from a future schema change turns the affected tile or card into "unavailable" instead of breaking the dashboard. Course lifecycle events are read through core's log reader API, not from `logstore_standard_log` directly.
 
 ---
 

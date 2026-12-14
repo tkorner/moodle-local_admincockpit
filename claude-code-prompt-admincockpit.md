@@ -984,7 +984,7 @@ panel rendered on the instance with temporary log rows, removed afterwards.
 
 ---
 
-## Step 27 – CI + documentation + release
+## Step 27 – CI + documentation + release ✅ done (release pending check-in)
 
 ```
 CI: add both plugins via moodle-plugin-ci add-plugin so the integration is
@@ -992,6 +992,11 @@ tested; keep one matrix job without them so the "not installed" path stays
 covered. README (features, "Known open assumptions"), version bump 2.8.0,
 tag/release after check-in.
 ```
+
+CI part done in step 24 already. README: feature bullet and an architecture
+note on reading the third-party tables - README no longer has a "Known open
+assumptions" section, so the revisable points went there. Version
+2026121400 / 2.8.0.
 
 ---
 
