@@ -214,6 +214,17 @@ if ($hassiteconfig) {
             $desc,
             1
         ));
+
+        $desc = get_string('userlifecycle_enabled_desc', 'local_admincockpit');
+        if (!\local_admincockpit\metrics\user_lifecycle::is_installed()) {
+            $desc .= ' ' . get_string('lifecycle_notinstalled', 'local_admincockpit');
+        }
+        $settings->add(new admin_setting_configcheckbox(
+            'local_admincockpit/userlifecycle_enabled',
+            get_string('userlifecycle_enabled', 'local_admincockpit'),
+            $desc,
+            1
+        ));
     }
 
     $ADMIN->add('localplugins', $settings);

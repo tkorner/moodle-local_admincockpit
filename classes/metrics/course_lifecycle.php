@@ -26,9 +26,7 @@
  *   status 0 = not decided yet, 1 = approved, 2 = rolled back (see that step's
  *   lib.php::process_waiting_course(); decided rows are deleted on the next cron run).
  *
- * A database error (a future plugin version changing its schema) is caught and reported as
- * "unavailable" instead of propagating: the dashboard wraps the whole health_signals dispatch
- * in a single try/catch, so an exception here would hide every other signal too.
+ * Database errors are turned into "unavailable", see lifecycle_plugin.
  *
  * @package   local_admincockpit
  * @copyright 2026 Thomas Korner <thomas.korner@edu.zh.ch>
@@ -40,28 +38,12 @@ namespace local_admincockpit\metrics;
 /**
  * Course lifecycle (tool_lifecycle) numbers for the admin cockpit.
  */
-class course_lifecycle {
-    /**
-     * Whether tool_lifecycle is installed on this site.
-     *
-     * @return bool
-     */
-    public static function is_installed(): bool {
-        return self::plugin_installed('tool_lifecycle');
-    }
+class course_lifecycle extends lifecycle_plugin {
+    /** @var string frankenstyle name of the integrated plugin */
+    protected const COMPONENT = 'tool_lifecycle';
 
-    /**
-     * Whether the integration is in effect: tool_lifecycle installed and the
-     * local_admincockpit/courselifecycle_enabled switch not turned off.
-     *
-     * An unset switch counts as on, matching the setting's default - a site upgraded from
-     * an earlier version has no stored value until the settings page is saved.
-     *
-     * @return bool
-     */
-    public static function is_enabled(): bool {
-        return get_config('local_admincockpit', 'courselifecycle_enabled') !== '0' && self::is_installed();
-    }
+    /** @var string local_admincockpit setting that switches the integration on or off */
+    protected const SETTING = 'courselifecycle_enabled';
 
     /**
      * Whether the "admin approve" step subplugin is installed - it ships with tool_lifecycle
@@ -82,7 +64,7 @@ class course_lifecycle {
         return self::from_cache('courselifecycle_errors', function (): \stdClass {
             global $DB;
             return (object) ['count' => $DB->count_records('tool_lifecycle_proc_error')];
-        });
+        }, (object) ['count' => null]);
     }
 
     /**
@@ -94,46 +76,6 @@ class course_lifecycle {
         return self::from_cache('courselifecycle_approvals', function (): \stdClass {
             global $DB;
             return (object) ['count' => $DB->count_records('lifecyclestep_adminapprove', ['status' => 0])];
-        });
-    }
-
-    /**
-     * Whether $component is installed, i.e. present on disk and with a version in the database.
-     *
-     * @param string $component
-     * @return bool
-     */
-    private static function plugin_installed(string $component): bool {
-        $info = \core_plugin_manager::instance()->get_plugin_info($component);
-        return $info !== null && !empty($info->versiondb);
-    }
-
-    /**
-     * Cache-or-compute, turning a database error into count = null ("unavailable").
-     *
-     * The unavailable result is cached as well, so a broken schema costs one failing query
-     * per day instead of one per dashboard view.
-     *
-     * @param string $cachekey
-     * @param callable $computer takes no arguments, returns a \stdClass with count
-     * @return \stdClass
-     */
-    private static function from_cache(string $cachekey, callable $computer): \stdClass {
-        $cache = \core_cache\cache::make('local_admincockpit', 'dashboarddata');
-
-        $cached = $cache->get($cachekey);
-        if ($cached !== false) {
-            return $cached;
-        }
-
-        try {
-            $result = $computer();
-        } catch (\dml_exception $e) {
-            debugging('local_admincockpit: course lifecycle query failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
-            $result = (object) ['count' => null];
-        }
-        $result->computedat = time();
-        $cache->set($cachekey, $result);
-        return $result;
+        }, (object) ['count' => null]);
     }
 }

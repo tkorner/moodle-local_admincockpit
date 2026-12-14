@@ -934,13 +934,27 @@ expected).
 
 ---
 
-## Step 25 – User lifecycle: health signal
+## Step 25 – User lifecycle: health signal ✅ done
 
 ```
 One signal "User lifecycle not running" (SPEC section 12): plugin disabled
 while workflows are active, or executeworkflows task failed within the cron
 status window. classes/metrics/user_lifecycle.php, same rules as step 24.
 ```
+
+Implemented as one status tile (SPEC section 12 updated with the final
+cases): plugin off / task unable to run while workflows are active
+(warning), failed runs in the last 24 hours (error, fixed window like the
+cron signal), otherwise ok. Verified in core: task_log.classname is
+get_class() without a leading backslash (lib/classes/task/database_logger.php),
+which also provides get_url_for_task_class() for the task log link;
+scheduled_task::is_enabled() covers both the task's disabled flag and a
+disabled component. Installed/enabled checks and the "unavailable" cache
+fallback moved into a shared base class, classes/metrics/lifecycle_plugin.php.
+Second switch local_admincockpit/userlifecycle_enabled. Test data helpers in
+tests/fixtures/user_lifecycle_fixtures.php (test classes are not autoloaded).
+PHPUnit 78/79 locally (1 expected skip: the "plugins missing" test, which
+runs in the CI job without them); smoke-tested on the instance as admin.
 
 ---
 

@@ -29,6 +29,7 @@ namespace local_admincockpit\hook;
 
 use local_admincockpit\health_signal;
 use local_admincockpit\metrics\course_lifecycle;
+use local_admincockpit\metrics\user_lifecycle;
 
 /**
  * Adds the lifecycle signals, for site administrators only.
@@ -53,6 +54,10 @@ final class lifecycle_listener {
             if (course_lifecycle::adminapprove_installed()) {
                 $hook->add_signal(self::course_lifecycle_approvals_signal());
             }
+        }
+
+        if (user_lifecycle::is_enabled()) {
+            $hook->add_signal(self::user_lifecycle_signal());
         }
     }
 
@@ -89,6 +94,59 @@ final class lifecycle_listener {
             value: $approvals->count ?? get_string('lifecycle_unavailable', 'local_admincockpit'),
             severity: self::severity($approvals->count, 'warning'),
             url: '/admin/tool/lifecycle/step/adminapprove/index.php',
+        );
+    }
+
+    /**
+     * Whether the user lifecycle is processing its workflows.
+     *
+     * Checked in this order, the first match decides: the plugin's own switch off or the
+     * scheduled task unable to run while workflows are active (warning - possibly deliberate,
+     * but then nothing gets processed), failed task runs (error), otherwise ok. Each case links
+     * to where it is fixed.
+     *
+     * @return health_signal
+     */
+    private static function user_lifecycle_signal(): health_signal {
+        $status = user_lifecycle::status();
+        $workflowsurl = '/admin/tool/userautodelete/workflows.php';
+
+        if ($status->unavailable) {
+            $value = get_string('lifecycle_unavailable', 'local_admincockpit');
+            $severity = 'warning';
+            $url = $workflowsurl;
+        } else if ($status->activeworkflows > 0 && $status->pluginoff) {
+            $value = get_string('userlifecycle_pluginoff', 'local_admincockpit', $status->activeworkflows);
+            $severity = 'warning';
+            $url = (new \core\url('/admin/settings.php', ['section' => 'tool_userautodelete_settings']))->out(false);
+        } else if ($status->activeworkflows > 0 && $status->taskoff) {
+            $value = get_string('userlifecycle_taskoff', 'local_admincockpit', $status->activeworkflows);
+            $severity = 'warning';
+            $url = (new \core\url('/admin/tool/task/scheduledtasks.php', [
+                'action' => 'edit',
+                'task' => '\\' . user_lifecycle::TASK,
+            ]))->out(false);
+        } else if ($status->failedruns24h > 0) {
+            $value = get_string('userlifecycle_failedruns', 'local_admincockpit', $status->failedruns24h);
+            $severity = 'error';
+            $url = \core\task\database_logger::get_url_for_task_class(user_lifecycle::TASK)->out(false);
+        } else if ($status->activeworkflows === 0) {
+            $value = get_string('userlifecycle_noworkflows', 'local_admincockpit');
+            $severity = 'ok';
+            $url = $workflowsurl;
+        } else {
+            $value = get_string('userlifecycle_running', 'local_admincockpit', $status->activeworkflows);
+            $severity = 'ok';
+            $url = $workflowsurl;
+        }
+
+        return new health_signal(
+            component: 'local_admincockpit',
+            key: 'userlifecycle',
+            label: get_string('userlifecycle', 'local_admincockpit'),
+            value: $value,
+            severity: $severity,
+            url: $url,
         );
     }
 

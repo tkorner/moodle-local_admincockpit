@@ -24,8 +24,15 @@
 
 namespace local_admincockpit\hook;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/local/admincockpit/tests/fixtures/user_lifecycle_fixtures.php');
+
 use local_admincockpit\health_signal;
 use local_admincockpit\metrics\course_lifecycle;
+use local_admincockpit\metrics\user_lifecycle;
+use local_admincockpit\metrics\user_lifecycle_fixtures;
 
 /**
  * Class lifecycle_listener_test
@@ -86,7 +93,7 @@ final class lifecycle_listener_test extends \advanced_testcase {
      * Turning the course lifecycle switch off removes its tiles, even for an admin.
      *
      * @covers \local_admincockpit\hook\lifecycle_listener::add_lifecycle_signals
-     * @covers \local_admincockpit\metrics\course_lifecycle::is_enabled
+     * @covers \local_admincockpit\metrics\lifecycle_plugin::is_enabled
      * @return void
      */
     public function test_switch_off_hides_course_lifecycle_signals(): void {
@@ -105,26 +112,66 @@ final class lifecycle_listener_test extends \advanced_testcase {
     }
 
     /**
-     * Without tool_lifecycle the switch has no effect and no tile appears - runs only on a
-     * site without the plugin (the CI job that deliberately leaves it out).
+     * Without the lifecycle plugins their switches have no effect and no tile appears - runs
+     * only on a site without them (the CI job that deliberately leaves them out).
      *
      * @covers \local_admincockpit\hook\lifecycle_listener::add_lifecycle_signals
-     * @covers \local_admincockpit\metrics\course_lifecycle::is_enabled
+     * @covers \local_admincockpit\metrics\lifecycle_plugin::is_enabled
      * @return void
      */
-    public function test_missing_plugin_adds_no_course_lifecycle_signals(): void {
+    public function test_missing_plugins_add_no_lifecycle_signals(): void {
         $this->resetAfterTest(true);
-        if (course_lifecycle::is_installed()) {
-            $this->markTestSkipped('tool_lifecycle is installed.');
+        if (course_lifecycle::is_installed() || user_lifecycle::is_installed()) {
+            $this->markTestSkipped('A lifecycle plugin is installed.');
         }
         $this->setAdminUser();
         set_config('courselifecycle_enabled', '1', 'local_admincockpit');
+        set_config('userlifecycle_enabled', '1', 'local_admincockpit');
 
         $signals = $this->dispatch();
 
         $this->assertFalse(course_lifecycle::is_enabled());
+        $this->assertFalse(user_lifecycle::is_enabled());
         $this->assertArrayNotHasKey('courselifecycleerrors', $signals);
         $this->assertArrayNotHasKey('courselifecycleapprovals', $signals);
+        $this->assertArrayNotHasKey('userlifecycle', $signals);
+    }
+
+    /**
+     * The user lifecycle tile reports, in this order: switched off with active workflows
+     * (warning), failed runs (error), running (ok) - and disappears with its switch off.
+     *
+     * @covers \local_admincockpit\hook\lifecycle_listener::add_lifecycle_signals
+     * @return void
+     */
+    public function test_user_lifecycle_signal_states(): void {
+        $this->resetAfterTest(true);
+        if (!user_lifecycle::is_installed()) {
+            $this->markTestSkipped('tool_userautodelete is not installed.');
+        }
+        $this->setAdminUser();
+        $cache = \core_cache\cache::make('local_admincockpit', 'dashboarddata');
+
+        set_config('enable', 1, 'tool_userautodelete');
+        $signals = $this->dispatch();
+        $this->assertSame('ok', $signals['userlifecycle']->severity);
+        $this->assertSame(get_string('userlifecycle_noworkflows', 'local_admincockpit'), $signals['userlifecycle']->value);
+
+        user_lifecycle_fixtures::create_workflow(true);
+        user_lifecycle_fixtures::log_task_run(1, time() - HOURSECS);
+        $cache->purge();
+        $signals = $this->dispatch();
+        $this->assertSame('error', $signals['userlifecycle']->severity);
+        $this->assertStringContainsString('tasklogs.php', $signals['userlifecycle']->url);
+
+        set_config('enable', 0, 'tool_userautodelete');
+        $cache->purge();
+        $signals = $this->dispatch();
+        $this->assertSame('warning', $signals['userlifecycle']->severity);
+        $this->assertStringContainsString('tool_userautodelete_settings', $signals['userlifecycle']->url);
+
+        set_config('userlifecycle_enabled', '0', 'local_admincockpit');
+        $this->assertArrayNotHasKey('userlifecycle', $this->dispatch());
     }
 
     /**
@@ -142,5 +189,6 @@ final class lifecycle_listener_test extends \advanced_testcase {
 
         $this->assertArrayNotHasKey('courselifecycleerrors', $signals);
         $this->assertArrayNotHasKey('courselifecycleapprovals', $signals);
+        $this->assertArrayNotHasKey('userlifecycle', $signals);
     }
 }
