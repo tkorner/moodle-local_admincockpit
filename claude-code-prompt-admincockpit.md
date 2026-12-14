@@ -883,6 +883,68 @@ another session edited them) - verified in CI instead.
 
 ---
 
+## Step 23 – Research: lifecycle plugins (SPEC section 12) ✅ done
+
+Done 2026-12-14 before writing SPEC section 12: both plugins cloned to
+`plugins/admin/tool/`, mounted read-only into the Docker instance and installed
+(tool_lifecycle 2026120700, tool_userautodelete 2026120400). Findings are recorded in
+SPEC section 12. Environment note: the first `admin/cli/upgrade.php` run aborted with
+`cannotdowngrade` for `lifecycletrigger_delayedcourses` (2026012004 → 2026012004) and
+left `upgraderunning` set; all subplugins were registered nevertheless, a second run
+after clearing the lock and the file caches reported "no upgrade needed".
+
+---
+
+## Step 24 – Course lifecycle: health signals
+
+```
+Two signals through classes/hook/local_listener.php, registered only if
+tool_lifecycle is installed and only for site admins (SPEC section 12):
+- process errors (tool_lifecycle_proc_error) -> errors.php
+- courses awaiting admin approval (lifecyclestep_adminapprove.status = 0)
+  -> step/adminapprove/index.php, only if that subplugin is installed
+Metric logic in classes/metrics/course_lifecycle.php (page-free). Wrap the
+queries so a schema change disables the tile instead of breaking the page.
+Cache like the other signals. Signal catalog entries, lang en + de,
+PHPUnit (skip with markTestSkipped if tool_lifecycle is not installed).
+```
+
+---
+
+## Step 25 – User lifecycle: health signal
+
+```
+One signal "User lifecycle not running" (SPEC section 12): plugin disabled
+while workflows are active, or executeworkflows task failed within the cron
+status window. classes/metrics/user_lifecycle.php, same rules as step 24.
+```
+
+---
+
+## Step 26 – Lifecycle panel: status, links, log overview
+
+```
+Dashboard card per installed plugin (SPEC section 12): status line, links,
+last 10 log entries. Course lifecycle log via \core\log\manager readers
+(component tool_lifecycle), user lifecycle log from
+tool_userautodelete_actionlog. Site admins only. Template + renderer,
+lang en + de, PHPUnit for the data providers, Behat: panel absent when the
+plugins are missing / for a non-admin viewer.
+```
+
+---
+
+## Step 27 – CI + documentation + release
+
+```
+CI: add both plugins via moodle-plugin-ci add-plugin so the integration is
+tested; keep one matrix job without them so the "not installed" path stays
+covered. README (features, "Known open assumptions"), version bump 2.8.0,
+tag/release after check-in.
+```
+
+---
+
 ## Notes for the session
 
 - Plugin names, capability names, and table names in this file are suggestions,

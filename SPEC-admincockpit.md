@@ -207,3 +207,44 @@ Considered and rejected during design (2026-08-02):
 - Historical trend/delta values via a snapshot table[cite: 1]
 - Block variant[cite: 1]
 - Automated cohort↔category mapping beyond `idnumber`[cite: 1]
+
+---
+
+## 12. Lifecycle integration (decided 2026-12-14)
+
+Optional integration with two third-party plugins. Neither is a dependency: every part
+below appears only if the respective plugin is installed (`core_plugin_manager`), the
+dashboard is unchanged otherwise.
+
+| Area | Plugin | Source |
+|---|---|---|
+| Course lifecycle | `tool_lifecycle` (learnweb) | github.com/learnweb/moodle-tool_lifecycle |
+| User lifecycle | `tool_userautodelete` (ngandrass) | github.com/ngandrass/moodle-tool_userautodelete |
+
+**Scope, as decided:** (a) navigation to the plugins' own admin pages and (b) health
+signals, plus a compact log overview. **No control actions inside the cockpit** (no
+enabling/disabling workflows, no triggering runs): that logic belongs to the lifecycle
+plugins and would tie this plugin to their internal APIs. "Control" here means one click to
+the place where the plugin itself does it.
+
+### Health signals (through the existing `health_signals` hook, toggleable in the signal catalog)
+- **Course lifecycle process errors:** rows in `tool_lifecycle_proc_error` → `admin/tool/lifecycle/errors.php` (where errors are rolled back or proceeded).
+- **Courses awaiting admin approval:** `lifecyclestep_adminapprove.status = 0` → `admin/tool/lifecycle/step/adminapprove/index.php`. Only if that step subplugin is installed.
+- **User lifecycle not running:** `tool_userautodelete/enable` is off while at least one workflow is active (`tool_userautodelete_workflow.active = 1`), **or** the scheduled task `tool_userautodelete\task\executeworkflows` failed within the cron status window (`task_log.result = 1`). Number = active workflows that are currently not processed / failed runs; target = the plugin's settings page or the task log. Reason for this shape: the plugin writes its errors only to the task output (`logger::error()` → mtrace), not to its own tables, so a failed task run is the only persisted error trace.
+
+### Lifecycle panel on the dashboard
+One card per installed plugin, below the health signals:
+- **Status line:** course lifecycle - active workflows, courses in active processes; user lifecycle - enabled yes/no, active workflows, users in active processes (`tool_userautodelete_process.state = 0`).
+- **Links:** course lifecycle - active workflows, active processes, delayed courses, errors, course deletions, settings; user lifecycle - workflows, log, settings.
+- **Log overview (last 10 entries, link to the full view):**
+  - Course lifecycle: the plugin's own events (`process_triggered`/`process_proceeded`/`process_rollback`, component `tool_lifecycle`) read through core's log reader API (`\core\log\manager`), not by querying `logstore_standard_log` directly - a site without an SQL-capable log store gets a note instead of a table. The plugin has no single own log table (`tool_lifecycle_action_log` holds only teacher interactions).
+  - User lifecycle: `tool_userautodelete_actionlog` (time, action, workflow, affected users) → full view `admin/tool/userautodelete/log.php`.
+
+### Access
+Both plugins guard all their pages with `require_admin()`; the panel and the signals are
+therefore shown only to site administrators (`is_siteadmin()`), not to everyone holding
+`local/admincockpit:view` - a link the viewer cannot open would be noise.
+
+### Deliberately open (revisable)
+- "Last 10 entries" is fixed, no setting.
+- Read access to the two plugins' tables relies on their DB schema (`db/install.xml`, verified against tool_lifecycle 2026120700 and tool_userautodelete 2026120400), not on a public API - neither plugin offers one for this. Each query is wrapped so that a schema change in a future plugin version disables the affected tile/card with a note instead of breaking the dashboard.
