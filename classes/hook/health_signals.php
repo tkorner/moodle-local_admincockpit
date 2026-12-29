@@ -29,7 +29,7 @@
  * source (lib/classes/hook/, course/classes/hook/) in step 15, not guessed.
  *
  * @package   local_admincockpit
- * @copyright 2026 Thomas Korner <thomas.korner@edu.zh.ch>
+ * @copyright 2026 Thomas Korner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

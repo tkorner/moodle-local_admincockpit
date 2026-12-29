@@ -134,4 +134,4 @@ This plugin implements the Moodle Privacy API (`\core_privacy\local\metadata\nul
 ## 📜 License
 
 Licensed under the [GNU General Public License v3.0 or later](http://www.gnu.org/licenses/gpl.html).  
-Copyright (C) 2026 Antigravity & Contributors.
+Copyright (C) 2026 Thomas Korner.

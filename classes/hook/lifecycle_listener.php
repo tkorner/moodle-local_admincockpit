@@ -21,7 +21,7 @@
  * installed, and on their database schema, while the built-in ones only depend on core.
  *
  * @package   local_admincockpit
- * @copyright 2026 Thomas Korner <thomas.korner@edu.zh.ch>
+ * @copyright 2026 Thomas Korner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
