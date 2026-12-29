@@ -131,6 +131,16 @@ This plugin implements the Moodle Privacy API (`\core_privacy\local\metadata\nul
 
 ---
 
+## ☕ Support
+
+Questions, bug reports and feature requests: please open an issue on [GitHub](https://github.com/tkorner/moodle-local_admincockpit/issues).
+
+If this plugin saves you time, you can buy me a coffee:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/tkorner)
+
+---
+
 ## 📜 License
 
 Licensed under the [GNU General Public License v3.0 or later](http://www.gnu.org/licenses/gpl.html).  
